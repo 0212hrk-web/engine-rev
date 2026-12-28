@@ -1,0 +1,728 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b0d10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%23111418' stroke='%23e33' stroke-width='6'/%3E%3Cpath d='M50 50 L78 28' stroke='%23fff' stroke-width='7' stroke-linecap='round'/%3E%3Ccircle cx='50' cy='50' r='8' fill='%23ccc'/%3E%3C/svg%3E">
+<title>エンジン吹かし — ENGINE REV</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  :root{
+    --accent:#ffb020; --accent2:#ff5a1f;
+    --panel:#171a1f; --panel2:#101318; --line:#2c313a;
+    --text:#f2f4f7; --muted:#9aa3b2; --red:#ff2d20;
+  }
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#07080a;color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
+    overscroll-behavior:none;-webkit-user-select:none;user-select:none;touch-action:none}
+  body{background:
+    radial-gradient(120% 70% at 50% -10%,#2a3038 0%,#14171c 45%,#07080a 100%)}
+  #app{position:fixed;inset:0;display:flex;flex-direction:column;
+    padding:calc(6px + env(safe-area-inset-top,0px)) calc(10px + env(safe-area-inset-right,0px))
+            calc(8px + env(safe-area-inset-bottom,0px)) calc(10px + env(safe-area-inset-left,0px));
+    max-width:860px;margin:0 auto}
+  /* ---------- header ---------- */
+  header{display:flex;align-items:center;gap:10px;padding:2px 2px 6px}
+  .logo{font-weight:900;letter-spacing:.14em;font-size:15px;white-space:nowrap}
+  .logo span{color:var(--accent)}
+  .logo small{display:block;font-size:9px;letter-spacing:.34em;color:var(--muted);font-weight:700}
+  .vol{margin-left:auto;display:flex;align-items:center;gap:6px;color:var(--muted);font-size:11px;font-weight:700}
+  .vol input{width:92px;accent-color:var(--accent)}
+  /* ---------- car selector ---------- */
+  #cars{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  #cars::-webkit-scrollbar{display:none}
+  .car{flex:0 0 auto;width:118px;text-align:left;border:1px solid var(--line);border-radius:14px;
+    background:linear-gradient(180deg,#1d2129,#12151b);color:var(--text);padding:8px 10px 7px;cursor:pointer;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 4px 10px rgba(0,0,0,.45)}
+  .car svg{display:block;width:100%;height:30px;margin-bottom:3px}
+  .car b{display:block;font-size:14px;line-height:1.15}
+  .car small{display:block;color:var(--muted);font-size:10px;font-weight:700;margin-top:1px;white-space:nowrap}
+  .car.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),0 0 18px -2px var(--accent),inset 0 1px 0 rgba(255,255,255,.1)}
+  /* ---------- dash ---------- */
+  #dash{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;
+    border-radius:26px;border:1px solid #262b34;padding:8px 10px 6px;
+    background:
+      repeating-linear-gradient(45deg,rgba(255,255,255,.016) 0 2px,transparent 2px 4px),
+      repeating-linear-gradient(-45deg,rgba(255,255,255,.016) 0 2px,transparent 2px 4px),
+      linear-gradient(180deg,#1b1f26 0%,#12151b 55%,#0c0e12 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.09),inset 0 -18px 34px rgba(0,0,0,.55),0 14px 34px rgba(0,0,0,.55)}
+  #dash.shake{will-change:transform}
+  #specRow{width:100%;display:flex;align-items:center;gap:8px;min-height:34px}
+  #spec{min-width:0;flex:1}
+  #spec b{font-size:16px;white-space:nowrap}
+  #spec small{display:block;color:var(--muted);font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .seg{display:flex;background:#0a0c0f;border:1px solid var(--line);border-radius:999px;padding:3px;flex:0 0 auto}
+  .seg button{border:0;background:transparent;color:var(--muted);font-weight:900;font-size:14px;
+    padding:7px 16px;border-radius:999px;cursor:pointer;letter-spacing:.06em}
+  .seg button.sel{background:linear-gradient(180deg,#3a414e,#22272f);color:#fff;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 2px 6px rgba(0,0,0,.5)}
+  /* tachometer */
+  #tachWrap{position:relative;width:min(94vw,54dvh,520px);aspect-ratio:1;margin:auto 0}
+  #tachWrap::before{content:"";position:absolute;inset:-2.5%;border-radius:50%;
+    background:conic-gradient(from 210deg,#565e6a,#1c2027 18%,#79828f 34%,#22262e 52%,#646d7a 68%,#191d24 84%,#565e6a);
+    box-shadow:0 18px 40px rgba(0,0,0,.7),inset 0 2px 3px rgba(255,255,255,.35)}
+  #tachWrap::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;
+    background:radial-gradient(90% 60% at 50% 0%,rgba(255,255,255,.14),transparent 55%),
+               radial-gradient(120% 120% at 50% 55%,transparent 62%,rgba(0,0,0,.5) 100%)}
+  #tach{position:absolute;inset:0;width:100%;height:100%}
+  #shiftLight{position:absolute;left:50%;top:7.5%;transform:translateX(-50%);width:34px;height:12px;border-radius:6px;
+    background:#2a1214;border:1px solid #000;box-shadow:inset 0 1px 3px rgba(0,0,0,.8);z-index:3}
+  #shiftLight.on{background:var(--red);box-shadow:0 0 22px 6px rgba(255,45,32,.75)}
+  #gearBig{position:absolute;left:50%;top:19%;transform:translateX(-50%);z-index:3;text-align:center;pointer-events:none}
+  #gearBig b{font-size:clamp(30px,9vw,46px);font-weight:900;line-height:1;color:#fff;
+    text-shadow:0 0 14px color-mix(in srgb,var(--accent) 70%,transparent)}
+  #gearBig small{display:block;font-size:9px;letter-spacing:.3em;color:var(--muted);font-weight:800;margin-top:2px}
+  #rpmDigital{position:absolute;left:50%;bottom:16.5%;transform:translateX(-50%);z-index:3;text-align:center;pointer-events:none}
+  #rpmDigital b{font-family:"SF Mono",ui-monospace,Menlo,monospace;font-size:clamp(24px,7.4vw,38px);font-weight:800;letter-spacing:.02em}
+  #rpmDigital small{display:block;font-size:9px;letter-spacing:.34em;color:var(--muted);font-weight:800}
+  #warn{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);z-index:4;white-space:nowrap;
+    font-weight:900;font-size:13px;color:#ffd7d4;background:rgba(120,10,5,.82);border:1px solid rgba(255,90,80,.6);
+    padding:4px 12px;border-radius:999px;display:none}
+  /* info strip */
+  #info{width:100%;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:2px 0 4px}
+  .cell{background:rgba(0,0,0,.34);border:1px solid #242a33;border-radius:12px;padding:5px 10px 6px;min-height:52px}
+  .cell small{display:block;font-size:9px;letter-spacing:.24em;color:var(--muted);font-weight:800}
+  .cell b{font-family:"SF Mono",ui-monospace,Menlo,monospace;font-size:21px;font-weight:800;line-height:1.15}
+  .cell b i{font-style:normal;font-size:11px;color:var(--muted)}
+  .bar{height:6px;border-radius:3px;background:#232830;margin-top:5px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0%;border-radius:3px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+  #tempBar i{background:linear-gradient(90deg,#2f9bff,#37d67a 55%,#ffb020 82%,#ff2d20)}
+  /* ---------- controls ---------- */
+  #controls{display:flex;gap:10px;padding-top:10px;align-items:stretch}
+  #gearPanel{flex:1.15;background:linear-gradient(180deg,#1a1e25,#101318);border:1px solid var(--line);
+    border-radius:18px;padding:9px 10px 10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+  #gearPanel h3{margin:0 0 7px;font-size:10px;letter-spacing:.26em;color:var(--muted);font-weight:800}
+  #gearBtns{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;grid-auto-rows:46px;min-height:98px}
+  #gearBtns.at{grid-template-columns:repeat(4,1fr)}
+  #gearBtns.at .gbtn{min-height:98px;font-size:20px}
+  .gbtn{border:1px solid #333a45;background:linear-gradient(180deg,#262c36,#161a20);color:#cfd6e0;
+    border-radius:11px;font-weight:900;font-size:17px;padding:11px 0;cursor:pointer;min-height:46px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 3px 0 #05070a}
+  .gbtn:active{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 1px 0 #05070a}
+  .gbtn.sel{color:#0c0e11;background:linear-gradient(180deg,var(--accent),var(--accent2));border-color:transparent;
+    box-shadow:0 0 16px -2px var(--accent),0 3px 0 #05070a}
+  .gbtn:disabled{opacity:.28}
+  #shiftHint{margin-top:7px;font-size:11px;color:var(--muted);font-weight:700;min-height:15px}
+  #startWrap{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;flex:0 0 auto}
+  #startBtn{width:86px;height:86px;border-radius:50%;border:3px solid #3a414d;cursor:pointer;color:#fff;
+    background:radial-gradient(circle at 50% 32%,#4a525f,#1d2129 62%,#101318);
+    box-shadow:0 8px 20px rgba(0,0,0,.65),inset 0 2px 3px rgba(255,255,255,.3),inset 0 -8px 14px rgba(0,0,0,.6);
+    font-weight:900;font-size:12px;letter-spacing:.08em;line-height:1.35;padding:0}
+  #startBtn small{display:block;font-size:9px;color:#ffb3ad;letter-spacing:.18em}
+  #startBtn.on{border-color:#37d67a;box-shadow:0 0 20px -2px rgba(55,214,122,.8),0 8px 20px rgba(0,0,0,.65),inset 0 2px 3px rgba(255,255,255,.3)}
+  #startBtn.on small{color:#9df0bd}
+  #startBtn:active{transform:scale(.96)}
+  #pedals{display:flex;gap:9px;flex:1;align-items:flex-end}
+  .pedal{position:relative;border:1px solid #3a414d;border-radius:14px 14px 8px 8px;cursor:pointer;color:#e8ecf2;
+    background:
+      repeating-linear-gradient(0deg,rgba(255,255,255,.09) 0 3px,transparent 3px 12px),
+      linear-gradient(180deg,#39414e,#1c2028 70%,#12151b);
+    box-shadow:inset 0 2px 3px rgba(255,255,255,.28),inset 0 -12px 18px rgba(0,0,0,.55),0 7px 0 #05070a,0 12px 20px rgba(0,0,0,.5);
+    font-weight:900;letter-spacing:.14em;transform-origin:50% 100%;touch-action:none}
+  .pedal span{position:absolute;left:0;right:0;bottom:8px;font-size:11px;text-shadow:0 1px 3px #000}
+  #brake{flex:1.25;height:118px}
+  #accel{flex:1;height:148px;border-color:color-mix(in srgb,var(--accent) 55%,#3a414d)}
+  #accel span{color:var(--accent)}
+  .pedal.pressed{box-shadow:inset 0 2px 3px rgba(255,255,255,.2),inset 0 -6px 12px rgba(0,0,0,.6),0 2px 0 #05070a}
+  #hint{text-align:center;color:var(--muted);font-size:11px;font-weight:700;padding-top:8px;line-height:1.5}
+  #toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translate(-50%,16px);
+    background:rgba(16,19,24,.94);border:1px solid var(--line);color:#fff;font-weight:800;font-size:13px;
+    padding:10px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s;z-index:20;white-space:nowrap;
+    box-shadow:0 10px 26px rgba(0,0,0,.6)}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+  @media (max-height:700px){
+    #tachWrap{width:min(94vw,44dvh)}
+    #brake{height:96px}#accel{height:122px}
+    #startBtn{width:72px;height:72px}
+    .car svg{height:22px}
+  }
+  @media (min-width:760px){
+    #tachWrap{width:min(56vw,56dvh,540px)}
+    .car{width:132px}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="logo">エンジン<span>吹かし</span><small>ENGINE REV</small></div>
+    <label class="vol">音量 <input id="vol" type="range" min="1" max="10" step="1" value="5"> <span id="volNum">5</span></label>
+  </header>
+
+  <nav id="cars" aria-label="車種"></nav>
+
+  <section id="dash">
+    <div id="specRow">
+      <div id="spec"><b id="specName">軽トラ</b><small id="specSub"></small></div>
+      <div class="seg" role="tablist" aria-label="変速機">
+        <button id="modeAT" type="button">AT</button>
+        <button id="modeMT" type="button">MT</button>
+      </div>
+    </div>
+
+    <div id="tachWrap">
+      <svg id="tach" viewBox="0 0 400 400" aria-label="タコメーター">
+        <defs>
+          <radialGradient id="face" cx="50%" cy="42%" r="65%">
+            <stop offset="0%" stop-color="#262c35"/><stop offset="58%" stop-color="#14181f"/>
+            <stop offset="100%" stop-color="#090b0e"/>
+          </radialGradient>
+          <linearGradient id="needleGrad" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0%" stop-color="#c9180d"/><stop offset="100%" stop-color="#ff6a3d"/>
+          </linearGradient>
+          <filter id="nshadow" x="-40%" y="-40%" width="180%" height="180%">
+            <feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#000" flood-opacity="0.65"/>
+          </filter>
+        </defs>
+        <circle cx="200" cy="200" r="194" fill="url(#face)"/>
+        <circle cx="200" cy="200" r="188" fill="none" stroke="#313945" stroke-width="1.5"/>
+        <g id="redArc"></g>
+        <g id="ticks"></g>
+        <text x="200" y="318" text-anchor="middle" fill="#8b95a5" font-size="13" font-weight="700" letter-spacing="3">×1000 r/min</text>
+        <g id="needle" filter="url(#nshadow)">
+          <polygon points="196.5,228 200,58 203.5,228" fill="url(#needleGrad)"/>
+        </g>
+        <circle cx="200" cy="200" r="21" fill="#22272f" stroke="#4a525f" stroke-width="2"/>
+        <circle cx="200" cy="200" r="7" fill="#0c0e11" stroke="#39414e"/>
+      </svg>
+      <div id="shiftLight"></div>
+      <div id="gearBig"><b id="gearLetter">N</b><small id="gearSub">NEUTRAL</small></div>
+      <div id="rpmDigital"><b id="rpmNum">0</b><small>RPM</small></div>
+      <div id="warn"></div>
+    </div>
+
+    <div id="info">
+      <div class="cell"><small>SPEED</small><b><span id="speedNum">0</span> <i>km/h</i></b></div>
+      <div class="cell"><small>THROTTLE</small><b><span id="thrNum">0</span><i>%</i></b>
+        <div class="bar"><i id="thrBar"></i></div></div>
+      <div class="cell"><small>WATER TEMP</small><b><span id="tempNum">20</span><i>℃</i></b>
+        <div class="bar" id="tempBar"><i id="tempFill"></i></div></div>
+    </div>
+  </section>
+
+  <section id="controls">
+    <div id="gearPanel">
+      <h3 id="gearTitle">シフト（MT）</h3>
+      <div id="gearBtns"></div>
+      <div id="shiftHint"></div>
+    </div>
+    <div id="startWrap">
+      <button id="startBtn" type="button"><small>ENGINE</small>START<br>STOP</button>
+    </div>
+    <div id="pedals">
+      <button class="pedal" id="brake" type="button"><span>BRAKE</span></button>
+      <button class="pedal" id="accel" type="button"><span>ACCEL</span></button>
+    </div>
+  </section>
+  <div id="hint">STARTでエンジン始動 → ACCELを押しっぱなし／上下にスライドで吹かす。N・Pなら空ぶかし、ギアを入れると走るよ</div>
+</div>
+<div id="toast"></div>
+<script>
+"use strict";
+/* ================= 車種データ ================= */
+const CARS=[
+ {id:"keitruck",name:"軽トラ",sub:"660cc 直3 NA",spec:"660cc 直列3気筒 NA ／ 5MT・4AT",cyl:3,
+  idle:900,red:6500,gauge:8,revUp:1.55,revDown:2.0,power:2.6,final:5.2,tire:1.72,
+  ratios:[3.8,2.2,1.45,1.0,0.82],atGears:4,accent:"#ffb020",accent2:"#ff7a1a",
+  rough:1.0,bright:0.55,distort:14,noise:0.5,wobble:26,body:"truck"},
+ {id:"sedan",name:"セダン",sub:"2.0L 直4 NA",spec:"2.0L 直列4気筒 NA ／ 6MT・6AT",cyl:4,
+  idle:700,red:6500,gauge:8,revUp:2.1,revDown:2.4,power:4.2,final:4.1,tire:2.02,
+  ratios:[3.6,2.1,1.42,1.03,0.82,0.66],atGears:6,accent:"#3fa9ff",accent2:"#2f6bff",
+  rough:0.35,bright:0.75,distort:8,noise:0.35,wobble:10,body:"sedan"},
+ {id:"sports",name:"スポーツカー",sub:"3.0L V6 NA",spec:"3.0L V型6気筒 NA ／ 6MT・6AT",cyl:6,
+  idle:800,red:7800,gauge:9,revUp:3.5,revDown:3.2,power:6.5,final:3.9,tire:2.05,
+  ratios:[3.5,2.2,1.6,1.22,0.97,0.79],atGears:6,accent:"#ff2d55",accent2:"#ff7a1a",
+  rough:0.55,bright:1.25,distort:22,noise:0.8,wobble:12,body:"sports"},
+ {id:"v8",name:"V8マッスル",sub:"5.0L V8 NA",spec:"5.0L V型8気筒 NA ／ 6MT・6AT",cyl:8,
+  idle:650,red:7000,gauge:8,revUp:2.7,revDown:2.5,power:7.0,final:3.6,tire:2.1,
+  ratios:[3.3,2.1,1.5,1.15,0.9,0.7],atGears:6,accent:"#ff8a00",accent2:"#e33d00",
+  rough:0.9,bright:0.9,distort:26,noise:0.95,wobble:22,body:"muscle"},
+ {id:"diesel",name:"ディーゼルSUV",sub:"2.2L 直4 ターボ",spec:"2.2L 直列4気筒 ディーゼルターボ ／ 6MT・6AT",cyl:4,
+  idle:750,red:4500,gauge:6,revUp:1.15,revDown:1.7,power:4.5,final:3.7,tire:2.18,
+  ratios:[3.9,2.2,1.42,1.0,0.78,0.62],atGears:6,accent:"#37d67a",accent2:"#0f9b8e",
+  rough:1.25,bright:0.4,distort:16,noise:0.75,wobble:30,body:"suv",diesel:true},
+ {id:"racing",name:"レーシング",sub:"3.0L V10",spec:"3.0L V型10気筒 レーシング ／ 7MT・7AT",cyl:10,
+  idle:3800,red:15000,gauge:16,revUp:5.2,revDown:4.6,power:10.5,final:3.4,tire:2.1,
+  ratios:[3.2,2.35,1.82,1.45,1.18,0.98,0.83],atGears:7,accent:"#b26bff",accent2:"#ff2d95",
+  rough:0.45,bright:1.7,distort:30,noise:1.15,wobble:60,body:"racing"},
+];
+const SIL={
+ truck:'M4 24 L4 12 L26 12 L30 5 L52 5 L56 12 L92 12 L92 24 L84 24 A7 7 0 0 0 70 24 L34 24 A7 7 0 0 0 20 24 Z',
+ sedan:'M3 23 C14 21 22 20 30 13 C38 6 58 6 68 13 C78 19 88 20 93 22 L93 24 L84 24 A7 7 0 0 0 70 24 L34 24 A7 7 0 0 0 20 24 L3 24 Z',
+ sports:'M2 23 C16 20 30 18 42 11 C54 5 70 8 80 15 C88 19 93 20 94 22 L94 24 L84 24 A7 7 0 0 0 70 24 L34 24 A7 7 0 0 0 20 24 L2 24 Z',
+ muscle:'M3 23 L8 15 L34 13 L44 7 L64 7 L72 13 L92 15 L94 23 L84 24 A7 7 0 0 0 70 24 L34 24 A7 7 0 0 0 20 24 Z',
+ suv:'M4 24 L6 10 L20 8 L28 4 L70 4 L80 9 L92 11 L93 24 L84 24 A7 7 0 0 0 70 24 L34 24 A7 7 0 0 0 20 24 Z',
+ racing:'M2 23 L14 20 L30 18 L40 9 L56 9 L64 17 L86 19 L94 21 L94 24 L84 24 A7 7 0 0 0 70 24 L34 24 A7 7 0 0 0 20 24 Z',
+};
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+
+/* ================= 状態 ================= */
+const S={
+ car:CARS[0], mode:"MT", engineOn:false, cranking:0, stalled:false,
+ rpm:0, speed:0, throttle:0, throttleIn:0, brake:false,
+ gear:"N", autoGear:1, shiftCut:0, shiftCool:0, temp:20, vol:5,
+ limiting:false, overRev:false, lug:false, brakeHold:0, popCool:0, time:0, pedalHeld:false, pedalManual:false,
+};
+try{
+ const saved=JSON.parse(localStorage.getItem("engine-rev")||"{}");
+ if(saved.car){const c=CARS.find(x=>x.id===saved.car); if(c)S.car=c;}
+ if(saved.mode==="AT"||saved.mode==="MT")S.mode=saved.mode;
+ if(saved.vol>=1&&saved.vol<=10)S.vol=saved.vol;
+}catch(e){}
+function save(){try{localStorage.setItem("engine-rev",JSON.stringify({car:S.car.id,mode:S.mode,vol:S.vol}));}catch(e){}}
+window.__rev=S; // 動作確認用
+
+/* ================= タコメーター描画 ================= */
+const NS="http://www.w3.org/2000/svg";
+function polar(cx,cy,r,deg){const a=(deg-90)*Math.PI/180;return[cx+r*Math.cos(a),cy+r*Math.sin(a)];}
+function rpmAngle(rpm){const max=S.car.gauge*1000;return -120+240*clamp(rpm/max,0,1.04);}
+function buildTach(){
+ const car=S.car,max=car.gauge*1000;
+ const ticks=$("ticks"),red=$("redArc");
+ ticks.innerHTML="";red.innerHTML="";
+ // レッドゾーン弧
+ const a0=rpmAngle(car.red),a1=rpmAngle(max);
+ const [x0,y0]=polar(200,200,171,a0),[x1,y1]=polar(200,200,171,a1);
+ const arc=document.createElementNS(NS,"path");
+ arc.setAttribute("d",`M ${x0} ${y0} A 171 171 0 ${a1-a0>180?1:0} 1 ${x1} ${y1}`);
+ arc.setAttribute("fill","none");arc.setAttribute("stroke","#ff2d20");arc.setAttribute("stroke-width","13");
+ arc.setAttribute("opacity","0.9");red.appendChild(arc);
+ const step=max>9000?1000:500;
+ for(let r=0;r<=max;r+=step){
+  const major=r%1000===0,ang=rpmAngle(r),inRed=r>=car.red;
+  const [tx0,ty0]=polar(200,200,major?152:160,ang),[tx1,ty1]=polar(200,200,178,ang);
+  const ln=document.createElementNS(NS,"line");
+  ln.setAttribute("x1",tx0);ln.setAttribute("y1",ty0);ln.setAttribute("x2",tx1);ln.setAttribute("y2",ty1);
+  ln.setAttribute("stroke",inRed?"#ff5040":"#d7dde7");ln.setAttribute("stroke-width",major?4:2);
+  ln.setAttribute("stroke-linecap","round");ticks.appendChild(ln);
+  if(major){
+   const [nx,ny]=polar(200,200,128,ang);
+   const t=document.createElementNS(NS,"text");
+   t.setAttribute("x",nx);t.setAttribute("y",ny+9);t.setAttribute("text-anchor","middle");
+   t.setAttribute("fill",inRed?"#ff6a5c":"#f2f4f7");t.setAttribute("font-size","27");t.setAttribute("font-weight","800");
+   t.textContent=String(r/1000);ticks.appendChild(t);
+  }
+ }
+}
+
+/* ================= UI構築 ================= */
+function buildCars(){
+ const nav=$("cars");nav.innerHTML="";
+ CARS.forEach(car=>{
+  const b=document.createElement("button");b.type="button";
+  b.className="car"+(car===S.car?" sel":"");b.dataset.id=car.id;
+  b.innerHTML=`<svg viewBox="0 0 96 30"><path d="${SIL[car.body]}" fill="${car.accent}"/></svg><b>${car.name}</b><small>${car.sub}</small>`;
+  b.addEventListener("click",()=>selectCar(car));
+  nav.appendChild(b);
+ });
+}
+function selectCar(car){
+ if(car===S.car)return;
+ S.car=car;stopEngine(true);S.speed=0;S.temp=20;
+ S.gear=S.mode==="AT"?"P":"N";S.autoGear=1;
+ applyCar();save();toast(car.name+"（"+car.sub+"）に乗り換えた");
+}
+function applyCar(){
+ document.documentElement.style.setProperty("--accent",S.car.accent);
+ document.documentElement.style.setProperty("--accent2",S.car.accent2);
+ $("specName").textContent=S.car.name;
+ $("specSub").textContent=S.car.spec;
+ document.querySelectorAll(".car").forEach(el=>el.classList.toggle("sel",el.dataset.id===S.car.id));
+ buildTach();buildGears();
+}
+function gearList(){
+ if(S.mode==="AT")return["P","R","N","D"];
+ const n=S.car.ratios.length,g=["1","3","5","N","2","4","6","R"];
+ if(n>=7)g.push("7");return g.filter(x=>x==="N"||x==="R"||parseInt(x,10)<=n);
+}
+function buildGears(){
+ $("modeAT").classList.toggle("sel",S.mode==="AT");
+ $("modeMT").classList.toggle("sel",S.mode==="MT");
+ $("gearTitle").textContent=S.mode==="AT"?"セレクター（AT）":"シフト（MT）";
+ const wrap=$("gearBtns");wrap.innerHTML="";
+ wrap.className=S.mode==="AT"?"at":"";
+ gearList().forEach(g=>{
+  const b=document.createElement("button");b.type="button";b.className="gbtn";b.textContent=g;b.dataset.gear=g;
+  b.addEventListener("click",()=>setGear(g));
+  wrap.appendChild(b);
+ });
+ refreshGearUI();
+}
+function refreshGearUI(){
+ document.querySelectorAll(".gbtn").forEach(b=>b.classList.toggle("sel",b.dataset.gear===S.gear));
+ let letter=S.gear,sub="";
+ if(S.mode==="AT"){
+  sub={P:"PARKING",R:"REVERSE",N:"NEUTRAL",D:"DRIVE"}[S.gear]||"";
+  if(S.gear==="D")letter="D"+S.autoGear;
+ }else{
+  sub=S.gear==="N"?"NEUTRAL":S.gear==="R"?"REVERSE":"GEAR "+S.gear;
+ }
+ $("gearLetter").textContent=letter;
+ $("gearSub").textContent=sub;
+ $("shiftHint").textContent=S.mode==="MT"
+  ?"Nで空ぶかし／数字キーでも変速できる"
+  :"Dで自動変速。踏み込むとキックダウン";
+}
+function setMode(mode){
+ if(mode===S.mode)return;
+ S.mode=mode;S.gear=mode==="AT"?"P":"N";S.autoGear=1;S.speed=0;
+ buildGears();save();
+ toast(mode==="AT"?"オートマ（AT）に変更":"マニュアル（MT）に変更");
+}
+$("modeAT").addEventListener("click",()=>setMode("AT"));
+$("modeMT").addEventListener("click",()=>setMode("MT"));
+
+let toastTimer=0;
+function toast(msg){
+ const t=$("toast");t.textContent=msg;t.classList.add("show");
+ clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),2200);
+}
+
+/* ================= エンジン音（Web Audio合成） ================= */
+let AC=null,eng=null;
+function initAudio(){
+ if(AC){if(AC.state==="suspended")AC.resume();return;}
+ AC=new (window.AudioContext||window.webkitAudioContext)();
+ const comp=AC.createDynamicsCompressor();
+ comp.threshold.value=-16;comp.ratio.value=8;
+ const master=AC.createGain();master.gain.value=volGain();
+ master.connect(comp);comp.connect(AC.destination);
+
+ const shaper=AC.createWaveShaper();shaper.oversample="2x";
+ const filter=AC.createBiquadFilter();filter.type="lowpass";filter.Q.value=2.2;
+ const engGain=AC.createGain();engGain.gain.value=0;
+ shaper.connect(filter);filter.connect(engGain);engGain.connect(master);
+
+ const osc1=AC.createOscillator();osc1.type="sawtooth";
+ const g1=AC.createGain();g1.gain.value=0.55;osc1.connect(g1);g1.connect(shaper);
+ const osc2=AC.createOscillator();osc2.type="square";
+ const g2=AC.createGain();g2.gain.value=0.34;osc2.connect(g2);g2.connect(shaper);
+ const osc3=AC.createOscillator();osc3.type="sawtooth";
+ const g3=AC.createGain();g3.gain.value=0.20;osc3.connect(g3);g3.connect(shaper);
+ // 排気の「ドロドロ」用AM変調
+ const am=AC.createOscillator();am.type="sine";
+ const amDepth=AC.createGain();amDepth.gain.value=0;
+ am.connect(amDepth);amDepth.connect(engGain.gain);
+ // 吸気・排気ノイズ
+ const len=AC.sampleRate*2,buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0);
+ let last=0;for(let i=0;i<len;i++){const w=Math.random()*2-1;last=(last+0.04*w)/1.04;d[i]=last*3.2;}
+ const noise=AC.createBufferSource();noise.buffer=buf;noise.loop=true;
+ const bp=AC.createBiquadFilter();bp.type="bandpass";bp.Q.value=0.7;
+ const noiseGain=AC.createGain();noiseGain.gain.value=0;
+ noise.connect(bp);bp.connect(noiseGain);noiseGain.connect(master);
+ osc1.start();osc2.start();osc3.start();am.start();noise.start();
+ eng={master,shaper,filter,engGain,osc1,osc2,osc3,g2,g3,am,amDepth,bp,noiseGain,noiseBuf:buf};
+ setDistortion();
+}
+function volGain(){return Math.pow(S.vol/10,1.3)*1.0;}
+function setDistortion(){
+ if(!eng)return;
+ const k=S.car.distort,n=256,curve=new Float32Array(n);
+ for(let i=0;i<n;i++){const x=i/(n-1)*2-1;curve[i]=(1+k)*x/(1+k*Math.abs(x));}
+ eng.shaper.curve=curve;
+}
+function updateAudio(){
+ if(!eng)return;
+ const car=S.car,t=AC.currentTime;
+ const firing=Math.max(8,S.rpm/60*car.cyl/2);       // 点火周波数
+ const crank=Math.max(4,S.rpm/60);
+ const ratio=clamp(S.rpm/car.red,0,1.15);
+ eng.osc1.frequency.setTargetAtTime(firing,t,0.012);
+ eng.osc2.frequency.setTargetAtTime(crank,t,0.012);
+ eng.osc3.frequency.setTargetAtTime(firing*2.003,t,0.012);
+ eng.am.frequency.setTargetAtTime(firing,t,0.02);
+ const base=S.engineOn||S.cranking>0?0.16+0.5*S.throttle+0.34*ratio:0;
+ let g=base;
+ if(S.limiting)g*= (S.time%0.085<0.042)?0.12:1;      // レブリミッターの燃料カット
+ if(S.shiftCut>0)g*=0.25;
+ eng.engGain.gain.setTargetAtTime(clamp(g,0,0.95),t,0.015);
+ eng.amDepth.gain.setTargetAtTime(g*0.42*car.rough*(1-ratio*0.55),t,0.05);
+ eng.filter.frequency.setTargetAtTime((260+ratio*3600+S.throttle*1400)*car.bright,t,0.03);
+ eng.g2.gain.setTargetAtTime(0.34*(1-ratio*0.45),t,0.05);
+ eng.g3.gain.setTargetAtTime(0.10+0.22*ratio,t,0.05);
+ eng.bp.frequency.setTargetAtTime(500+ratio*2600,t,0.03);
+ eng.noiseGain.gain.setTargetAtTime(
+   (S.engineOn? (0.012+0.16*S.throttle*ratio+ (car.diesel?0.05*(1-ratio):0))*car.noise :0),t,0.04);
+ eng.master.gain.setTargetAtTime(volGain(),t,0.03);
+}
+function burst(freq,dur,gain,type){
+ if(!AC||!eng)return;
+ const t=AC.currentTime,src=AC.createBufferSource();src.buffer=eng.noiseBuf;
+ src.playbackRate.value=0.7+Math.random()*0.7;
+ const f=AC.createBiquadFilter();f.type=type||"lowpass";f.frequency.value=freq;
+ const g=AC.createGain();g.gain.setValueAtTime(gain,t);
+ g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+ src.connect(f);f.connect(g);g.connect(eng.master);src.start(t);src.stop(t+dur+0.02);
+}
+function pop(){burst(900+Math.random()*900,0.09,0.5,"bandpass");}       // アフターファイア
+function clunk(){burst(180,0.09,0.5,"lowpass");}                        // シフトの音
+function starterSound(){
+ if(!AC)return;
+ const t=AC.currentTime;
+ const o=AC.createOscillator();o.type="square";o.frequency.setValueAtTime(85,t);
+ o.frequency.linearRampToValueAtTime(120,t+0.55);
+ const g=AC.createGain();g.gain.setValueAtTime(0.0001,t);
+ g.gain.exponentialRampToValueAtTime(0.14,t+0.05);
+ g.gain.setValueAtTime(0.14,t+0.5);g.gain.exponentialRampToValueAtTime(0.0001,t+0.66);
+ const lfo=AC.createOscillator();lfo.frequency.value=13;
+ const lg=AC.createGain();lg.gain.value=0.07;lfo.connect(lg);lg.connect(g.gain);
+ o.connect(g);g.connect(eng.master);o.start(t);o.stop(t+0.7);lfo.start(t);lfo.stop(t+0.7);
+ burst(2400,0.6,0.05,"highpass");
+}
+
+/* ================= 始動・停止・変速 ================= */
+function startEngine(){
+ initAudio();
+ if(S.engineOn||S.cranking>0)return;
+ if(S.mode==="MT"&&S.gear!=="N"&&Math.abs(S.speed)>1){toast("走行中は始動できない");return;}
+ S.stalled=false;S.cranking=0.68;starterSound();
+}
+function stopEngine(silent){
+ S.engineOn=false;S.cranking=0;S.throttleIn=0;
+ $("startBtn").classList.remove("on");
+ if(!silent)toast("エンジン停止");
+}
+$("startBtn").addEventListener("click",()=>{
+ initAudio();
+ if(S.engineOn)stopEngine();else startEngine();
+});
+function currentRatio(){
+ if(S.mode==="AT"){
+  if(S.gear==="D")return S.car.ratios[S.autoGear-1];
+  if(S.gear==="R")return 3.4;
+  return 0;
+ }
+ if(S.gear==="R")return 3.4;
+ const n=parseInt(S.gear,10);
+ return isNaN(n)?0:S.car.ratios[n-1];
+}
+function inGear(){return currentRatio()>0;}
+function setGear(g){
+ if(g===S.gear)return;
+ const prev=S.gear;S.gear=g;S.shiftCut=Math.max(S.shiftCut,0.16);S.shiftCool=0.5;
+ if(S.mode==="AT"&&g==="D")S.autoGear=1;
+ initAudio();if(S.engineOn)clunk();
+ // 高速で低速ギア／Rに入れたら警告
+ if(g==="R"&&S.speed>8)toast("走行中にRは入らない！");
+ if(prev==="R"&&S.speed<-8)toast("後退中に前進ギアは入らない！");
+ refreshGearUI();
+}
+function coupledRpm(){
+ const r=currentRatio();if(!r)return 0;
+ const wheelRpm=Math.abs(S.speed)/3.6/S.car.tire*60;
+ return wheelRpm*r*S.car.final;
+}
+
+/* ================= 物理 ================= */
+function step(dt){
+ S.time+=dt;
+ const car=S.car,limiter=car.red+350;
+ if(S.pedalHeld&&!S.pedalManual)S.throttleIn=Math.min(1,S.throttleIn+dt*1.5); // 踏みっぱなしで全開へ
+ // スロットル追従
+ const thrRate=S.throttleIn>S.throttle?7:9;
+ S.throttle+=clamp(S.throttleIn-S.throttle,-thrRate*dt,thrRate*dt);
+ S.shiftCut=Math.max(0,S.shiftCut-dt);
+ S.shiftCool=Math.max(0,S.shiftCool-dt);
+ S.popCool=Math.max(0,S.popCool-dt);
+
+ if(S.cranking>0){
+  S.cranking-=dt;
+  S.rpm=260+Math.sin(S.time*42)*55+Math.random()*30;
+  if(S.cranking<=0){
+   S.engineOn=true;S.rpm=car.idle+ (car.idle>2000?900:650); // 始動直後の吹け上がり
+   $("startBtn").classList.add("on");toast(car.name+" 始動！ ACCELを踏んでみて");
+  }
+ }else if(!S.engineOn){
+  S.rpm+=(0-S.rpm)*Math.min(1,dt*2.2);if(S.rpm<2)S.rpm=0;
+  S.speed-=S.speed*Math.min(1,dt*(S.brake?2.4:0.25));
+  if(Math.abs(S.speed)<0.05)S.speed=0;
+ }else{
+  /* --- AT自動変速 --- */
+  if(S.mode==="AT"&&S.gear==="D"&&S.shiftCool<=0){
+   const upPoint=lerp(car.red*0.42,car.red-250,S.throttle);
+   if(S.rpm>upPoint&&S.autoGear<car.atGears&&S.speed>4){
+    S.autoGear++;S.shiftCut=0.22;S.shiftCool=0.9;clunk();refreshGearUI();
+   }else if(S.throttle>0.86&&S.autoGear>1&&S.speed>10){
+    const downRpm=coupledRpm()*car.ratios[S.autoGear-2]/car.ratios[S.autoGear-1];
+    if(downRpm<car.red-400){S.autoGear--;S.shiftCut=0.18;S.shiftCool=0.9;clunk();refreshGearUI();toast("キックダウン！");}
+   }else if(S.rpm<Math.max(1500,car.idle+800)&&S.autoGear>1&&S.throttle<0.5){
+    S.autoGear--;S.shiftCool=0.9;refreshGearUI();
+   }
+  }
+  /* --- 車速 --- */
+  const ratio=currentRatio();
+  if(ratio>0){
+   const dir=S.gear==="R"?-1:1;
+   const torqueCurve=0.45+0.75*Math.sin(Math.PI*clamp(S.rpm/car.red,0.08,1));
+   let accel=0;
+   if(S.shiftCut<=0&&S.rpm<limiter+200)
+    accel=dir*S.throttle*car.power*(ratio/3.6)*torqueCurve;
+   accel-=0.000045*S.speed*Math.abs(S.speed);                  // 空気抵抗
+   if(S.mode==="AT"&&S.throttle<0.05&&!S.brake&&Math.abs(S.speed)<8)accel+=dir*0.55; // ATクリープ
+   accel-=Math.sign(S.speed)*0.25;                            // 転がり抵抗
+   if(S.throttle<0.05&&Math.abs(S.speed)>2)accel-=Math.sign(S.speed)*(0.7+ratio*0.35); // エンジンブレーキ
+   if(S.brake)accel-=Math.sign(S.speed||dir)*7.5;
+   const prevSpeed=S.speed;
+   S.speed+=accel*dt*3.6;
+   if(S.brake&&Math.sign(S.speed)!==Math.sign(prevSpeed)&&Math.abs(prevSpeed)<9)S.speed=0;
+   S.speed=clamp(S.speed,-24,car.id==="racing"?320:185);
+   if(S.gear!=="R"&&S.speed<0)S.speed=0;
+   if(S.gear==="R"&&S.speed>0)S.speed=0;
+  }else{
+   S.speed-=S.speed*Math.min(1,dt*(S.brake?2.6:0.18));
+   if(Math.abs(S.speed)<0.05)S.speed=0;
+  }
+  /* --- 回転数 --- */
+  const coupled=coupledRpm();
+  const freeTarget=car.idle+S.throttle*(limiter-car.idle);
+  let target,k;
+  if(ratio>0&&coupled>car.idle*0.92){
+   target=Math.max(coupled,car.idle);k=9;                    // クラッチ接続（速度連動）
+   if(S.throttle>0.02&&coupled<car.idle+1400&&Math.abs(S.speed)<14){
+    target=Math.max(coupled,lerp(freeTarget,coupled,Math.abs(S.speed)/14));k=4; // 半クラ発進
+   }
+  }else if(ratio>0){
+   target=Math.max(freeTarget,coupled);k=S.throttle>0.02?car.revUp*0.75:car.revDown; // 発進時
+  }else{
+   target=freeTarget;k=target>S.rpm?car.revUp:car.revDown;   // 空ぶかし
+  }
+  S.rpm+=(target-S.rpm)*Math.min(1,dt*k*(0.85+S.throttle*0.55));
+  // レブリミッターで跳ねる
+  S.limiting=false;
+  if(S.rpm>=limiter&&S.throttle>0.55&&coupled<limiter){
+   S.limiting=true;S.rpm=car.red-420-Math.random()*160;
+  }
+  S.overRev=coupled>limiter+250;
+  if(S.overRev)S.rpm=Math.min(S.rpm,limiter+1100);
+  // アイドリングの震え
+  if(S.throttle<0.03&&Math.abs(S.speed)<1)
+   S.rpm+=Math.sin(S.time*31)*car.wobble*dt*8+(Math.random()-0.5)*car.wobble*dt*6;
+  S.rpm=Math.max(0,S.rpm);
+  // ノッキング（高ギア低速）
+  S.lug=ratio>0&&coupled>0&&coupled<car.idle*0.95&&Math.abs(S.speed)>2&&S.throttle>0.4;
+  // MTでギア入れたまま止まるとエンスト
+  if(S.mode==="MT"&&ratio>0&&Math.abs(S.speed)<0.6&&S.brake&&S.throttle<0.1){
+   S.brakeHold+=dt;
+   if(S.brakeHold>0.45){S.engineOn=false;S.stalled=true;$("startBtn").classList.remove("on");
+    toast("エンスト！ Nに入れてSTARTで再始動");burst(140,0.15,0.6,"lowpass");}
+  }else S.brakeHold=0;
+  // 高回転からアクセルを戻すとアフターファイア
+  if(S.popCool<=0&&S.throttle<0.06&&S.rpm>car.red*0.72&&(car.id==="sports"||car.id==="v8"||car.id==="racing")){
+   if(Math.random()<dt*7){pop();S.popCool=0.14;}
+  }
+ }
+ // 水温
+ const tempTarget=S.engineOn?88+S.throttle*7:20;
+ S.temp+=(tempTarget-S.temp)*Math.min(1,dt*(S.engineOn?0.05:0.01));
+ updateAudio();
+}
+
+/* ================= 表示 ================= */
+let lastShown={};
+function render(){
+ const car=S.car;
+ $("needle").setAttribute("transform",`rotate(${rpmAngle(S.rpm)} 200 200)`);
+ const rpmR=Math.round(S.rpm/10)*10;
+ if(lastShown.rpm!==rpmR){$("rpmNum").textContent=rpmR.toLocaleString();lastShown.rpm=rpmR;}
+ const spd=Math.round(Math.abs(S.speed));
+ if(lastShown.spd!==spd){$("speedNum").textContent=spd;lastShown.spd=spd;}
+ const thr=Math.round(S.throttle*100);
+ if(lastShown.thr!==thr){$("thrNum").textContent=thr;$("thrBar").style.width=thr+"%";lastShown.thr=thr;}
+ const tmp=Math.round(S.temp);
+ if(lastShown.tmp!==tmp){$("tempNum").textContent=tmp;
+  $("tempFill").style.width=clamp((S.temp-20)/95*100,0,100)+"%";lastShown.tmp=tmp;}
+ $("shiftLight").classList.toggle("on",S.engineOn&&S.rpm>car.red-500&&
+   (S.rpm>car.red-120||Math.floor(S.time*9)%2===0));
+ const warn=$("warn");
+ let msg="";
+ if(S.stalled)msg="エンスト中 — NでSTART";
+ else if(S.overRev)msg="OVER REV！ ギアを上げて";
+ else if(S.lug)msg="ノッキング — ギアを下げて";
+ else if(S.limiting)msg="レブリミッター";
+ if(msg){warn.textContent=msg;warn.style.display="block";}else warn.style.display="none";
+ // 車体の震え（アイドルと高回転で）
+ const shake=S.engineOn?car.rough*(S.throttle<0.05?0.7:0.25)+clamp(S.rpm/car.red,0,1)*0.8:0;
+ $("dash").style.transform=shake>0.05?
+  `translate(${(Math.random()-0.5)*shake*1.6}px,${(Math.random()-0.5)*shake*1.6}px)`:"";
+ // ペダルの沈み込み
+ $("accel").style.transform=`perspective(300px) rotateX(${S.throttle*13}deg) translateY(${S.throttle*5}px)`;
+ $("accel").classList.toggle("pressed",S.throttle>0.03);
+ $("brake").style.transform=S.brake?"perspective(300px) rotateX(10deg) translateY(4px)":"";
+ $("brake").classList.toggle("pressed",S.brake);
+}
+
+/* ================= 入力 ================= */
+function pedalThrottle(e,el){
+ const r=el.getBoundingClientRect();
+ const y=clamp((e.clientY-r.top)/r.height,0,1);
+ return clamp(1.08-y*1.05,0.18,1); // 上を押すほど全開、下でも少し開く
+}
+function bindPedal(el,onDown,onMove,onUp){
+ let pid=null;
+ el.addEventListener("pointerdown",e=>{
+  e.preventDefault();initAudio();pid=e.pointerId;
+  el.setPointerCapture(pid);onDown(e);
+ });
+ el.addEventListener("pointermove",e=>{if(e.pointerId===pid)onMove(e);});
+ const end=e=>{if(e.pointerId===pid){pid=null;onUp();}};
+ el.addEventListener("pointerup",end);
+ el.addEventListener("pointercancel",end);
+ el.addEventListener("contextmenu",e=>e.preventDefault());
+}
+bindPedal($("accel"),
+ e=>{S.pedalHeld=true;S.pedalManual=false;S.throttleIn=Math.max(pedalThrottle(e,$("accel")),0.35);
+     if(!S.engineOn&&S.cranking<=0)toast("まずSTARTでエンジンをかけて");},
+ e=>{S.pedalManual=true;S.throttleIn=pedalThrottle(e,$("accel"));},
+ ()=>{S.pedalHeld=false;S.pedalManual=false;S.throttleIn=0;});
+bindPedal($("brake"),()=>{S.brake=true;},()=>{},()=>{S.brake=false;});
+
+const keys={};
+window.addEventListener("keydown",e=>{
+ if(e.repeat)return;keys[e.code]=true;initAudio();
+ if(e.code==="Space"||e.code==="ArrowUp"){S.throttleIn=1;e.preventDefault();}
+ if(e.code==="ArrowDown"||e.code==="KeyB")S.brake=true;
+ if(e.code==="Enter")S.engineOn?stopEngine():startEngine();
+ if(S.mode==="MT"){
+  if(e.code.startsWith("Digit")){const g=e.code.slice(5);
+   if(parseInt(g,10)<=S.car.ratios.length)setGear(g);}
+  if(e.code==="KeyN")setGear("N");
+  if(e.code==="KeyR")setGear("R");
+ }else{
+  const map={KeyP:"P",KeyR:"R",KeyN:"N",KeyD:"D"};
+  if(map[e.code])setGear(map[e.code]);
+ }
+});
+window.addEventListener("keyup",e=>{
+ keys[e.code]=false;
+ if(e.code==="Space"||e.code==="ArrowUp")S.throttleIn=0;
+ if(e.code==="ArrowDown"||e.code==="KeyB")S.brake=false;
+});
+window.addEventListener("blur",()=>{S.throttleIn=0;S.brake=false;S.pedalHeld=false;});
+document.addEventListener("visibilitychange",()=>{
+ if(document.hidden){S.throttleIn=0;S.brake=false;S.pedalHeld=false;}
+});
+$("vol").value=S.vol;$("volNum").textContent=S.vol;
+$("vol").addEventListener("input",e=>{
+ S.vol=parseInt(e.target.value,10);$("volNum").textContent=S.vol;save();
+});
+
+/* ================= 起動 ================= */
+buildCars();applyCar();
+if(S.mode==="AT")S.gear="P";
+buildGears();
+let lastT=performance.now();
+function loop(now){
+ const dt=clamp((now-lastT)/1000,0,0.05);lastT=now;
+ step(dt);render();
+ requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
